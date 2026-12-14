@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Ухилянт Валера</title>
+<meta name="claude:search" content="Браузерная 3D-игра-погоня от третьего лица: герой убегает от микроавтобусов по центру Харькова — через Сад Шевченко, Площадь Свободы и Парк Горького к выходу в лесопарк. Управление WASD, мышь, Shift и пробел, есть мобильные кнопки. Похоже на GTA-погоню или раннер с открытым городом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ffd400;--red:#ff3b30;--ink:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1014;color:var(--ink);font:16px/1.4 Manrope,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+h1,.big{font-family:"Russo One",Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.02;margin:0}
+button{font:inherit;cursor:pointer;border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#2a3442,#0d1014);z-index:30}
+#load .box{width:min(420px,86vw);text-align:center}
+#load h1{font-size:clamp(34px,7vw,56px);color:var(--acc);text-shadow:0 4px 0 #000}
+#load .bar{height:10px;background:#ffffff1f;border-radius:6px;margin:22px 0 10px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#load p{margin:0;color:#c8d0da;font-size:14px}
+</style>
+<div id="load"><div class="box"><h1>УХИЛЯНТ<br>ВАЛЕРА</h1><div class="bar"><i id="lbar"></i></div><p id="ltxt">Загрузка Харькова…</p></div></div>
+
+<style>
+#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(180deg,#0d101488 0%,#0d1014dd 70%);padding:16px}
+#menu .card{width:min(620px,94vw);text-align:center}
+#menu h1{font-size:clamp(44px,10vw,92px);color:var(--acc);text-shadow:0 6px 0 #000,0 0 40px #0008}
+#menu .sub{font-size:clamp(15px,2.4vw,18px);color:#e8edf3;margin:12px auto 22px;max-width:520px}
+.btn{background:var(--acc);color:#111;font-family:"Russo One",sans-serif;font-size:22px;padding:14px 38px;border-radius:12px;box-shadow:0 5px 0 #8a7300;min-height:52px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a7300}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:24px 0 0;font-size:14px;color:#cfd6df}
+.keys div{background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:8px 6px}
+.keys b{display:block;color:#fff;font-size:15px}
+#best{margin-top:14px;font-size:14px;color:#aab4c0}
+</style>
+<div id="menu" class="hide"><div class="card">
+<h1>УХИЛЯНТ ВАЛЕРА</h1>
+<p class="sub">Харьков. Сад Шевченко. Бусик уже заметил Валеру. Бусики едут со всех сторон, из них выбегают люди в форме — отбивайся и беги. Беги через Площадь Свободы и Парк Горького к выходу в лесопарк — там не найдут.</p>
+<button class="btn" id="play">ИГРАТЬ</button>
+<div class="keys" id="keys">
+<div><b>W A S D</b>бег</div><div><b>Мышь</b>камера</div><div><b>Shift</b>ускорение</div><div><b>Пробел</b>прыжок</div><div><b>ЛКМ / F</b>удар</div><div><b>ПКМ / Q</b>«Ану поставь назад!»</div><div><b>E</b>угнать машину / выйти</div><div><b>C</b>позвонить Кате</div><div><b>R</b>заново</div><div><b>Esc / P</b>пауза</div>
+</div>
+<div id="best"></div>
+</div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+.panel{position:absolute;background:#0b0e12b8;border:1px solid #ffffff1c;border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px)}
+#tl{left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(270px,44vw)}
+#tl .t{font-family:"Russo One";color:var(--acc);font-size:17px;margin-bottom:6px}
+.lab{display:flex;justify-content:space-between;font-size:13px;color:#cfd6df;font-weight:700}
+.sbar{height:10px;border-radius:6px;background:#ffffff1c;overflow:hidden;margin-top:4px}
+.sbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3ddc84,#b6f36a);transition:width .1s}
+.sbar.low i{background:linear-gradient(90deg,#ff3b30,#ff9500)}
+#tc{left:50%;top:12px;transform:translateX(-50%);text-align:center;min-width:200px}
+#vanDist{font-family:"Russo One";font-size:30px;line-height:1}
+#vanDist.near{color:var(--red);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+#tc .s{font-size:12px;color:#aab4c0;font-weight:700;letter-spacing:.02em}
+#tr{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+#stats{top:68px}
+.ib{width:48px;height:48px;border-radius:12px;background:#0b0e12c8;border:1px solid #ffffff2a;color:#fff;font-size:20px;display:grid;place-items:center}
+.ib:focus-visible{outline:2px solid var(--acc)}
+#stats{right:12px;top:72px;text-align:right;font-weight:800;font-size:15px;line-height:1.5}
+#stats span{color:#aab4c0;font-weight:700;font-size:12px;margin-right:6px}
+#mm{position:absolute;right:12px;bottom:12px;width:170px;height:170px;border-radius:50%;border:3px solid #ffffff55;background:#0b0e12;overflow:hidden}
+#compass{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-weight:800;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:6px}
+#arrow{width:26px;height:26px;display:inline-block;filter:drop-shadow(0 1px 2px #000)}
+#toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:"Russo One";font-size:clamp(22px,4.5vw,40px);color:#fff;text-shadow:0 3px 0 #000,0 0 20px #000;text-align:center;opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.on{opacity:1}
+#carHint{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#0b0e12d0;border:1px solid #ffffff44;border-radius:10px;padding:8px 14px;font-weight:800;font-size:15px}
+body.mob #carHint{display:none}
+#bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-family:"Russo One",sans-serif;font-size:clamp(15px,2.4vw,22px);padding:8px 14px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 0 #0006}
+#bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+#vig{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px #ff000000;transition:box-shadow .2s}
+@media(max-height:500px){.panel{padding:6px 10px}#tl .t{font-size:14px;margin-bottom:2px}#stats{font-size:12px;line-height:1.3;top:62px}#vanDist{font-size:22px}#compass{top:64px}#tc{top:8px}}
+@media(max-width:600px){#mm{width:120px;height:120px}#tl{width:46vw}#vanDist{font-size:24px}#compass{top:78px}#stats{font-size:13px}}
+</style>
+<div id="hud" class="hide">
+<div id="vig"></div>
+<div class="panel" id="tl"><div class="t">УХИЛЯНТ ВАЛЕРА</div>
+<div class="lab"><span id="stLab">Выносливость</span><span id="stTxt">100</span></div><div class="sbar" id="sbar"><i id="stBar"></i></div></div>
+<div class="panel" id="tc"><div class="s">ДО БУСИКА</div><div id="vanDist">— м</div></div>
+<div id="tr"><button class="ib" id="pauseBtn" aria-label="Пауза">❚❚</button></div>
+<div class="panel" id="stats"><div><span>ПРОБЕЖАЛ</span><b id="ran">0 м</b></div><div><span>ДО ЛЕСОПАРКА</span><b id="goalD">0 м</b></div><div><span>ВРЕМЯ</span><b id="time">0:00</b></div></div>
+<div id="compass"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2 20 20 12 15 4 20Z" fill="#3ddc84" stroke="#000" stroke-width="1"/></svg><span>Лесопарк</span></div>
+<canvas id="mm" width="340" height="340"></canvas>
+<div id="toast"></div>
+<div id="bubble" class="hide">АНУ ПОСТАВЬ НАЗАД!</div>
+<div id="carHint" class="hide">E — угнать машину</div>
+</div>
+
+<style>
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;transform:translate(-50%,-50%);display:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffaa}
+.tb{position:absolute;pointer-events:auto;width:76px;height:76px;border-radius:50%;background:#0b0e12aa;border:2px solid #ffffff55;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;touch-action:none}
+.tb.on{background:var(--acc);color:#111}
+#tHit{right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:88px;height:88px;background:#b3261ecc;font-size:15px}
+#tJump{right:calc(20px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom))}
+#tCar{right:calc(200px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:11px;background:#1f5fbfcc}
+#tCall{right:calc(200px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:11px;background:#7a2fa8cc}
+.tb.dim{opacity:.4}
+#tSay{right:calc(112px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:11px}
+#hint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:.85}
+@media (orientation:portrait){#hint{white-space:normal;width:88vw;text-align:center}#hint::after{content:" · лучше держать телефон горизонтально"}}
+@media (max-width:420px){#hint{font-size:10px}}
+#tRun{right:calc(118px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))}
+body.mob #mm{bottom:auto;top:calc(150px + env(safe-area-inset-top));width:110px;height:110px}
+@media(max-height:500px){body.mob #mm{top:calc(84px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:auto;width:92px;height:92px}}
+@media(orientation:portrait){body.mob #mm{top:calc(150px + env(safe-area-inset-top));right:12px;left:auto}body.mob #stats{top:62px}body.mob #tl{width:46vw}body.mob #tl .t{display:none}body.mob #tc{left:calc(12px + env(safe-area-inset-left));transform:none;top:calc(78px + env(safe-area-inset-top));min-width:0}body.mob #compass{left:14px;transform:none;top:calc(146px + env(safe-area-inset-top))}}
+</style>
+<div id="touch" class="hide"><div id="joy"><i></i></div><div id="hint">Левый палец — бег (до края — ускорение) · правый — камера</div><div class="tb" id="tRun">БЕГ</div><div class="tb" id="tJump">ПРЫЖОК</div><div class="tb hit" id="tHit">УДАР</div><div class="tb sm" id="tSay">ФРАЗА</div><div class="tb sm hide" id="tCar">СЕСТЬ</div><div class="tb sm" id="tCall">КАТЯ</div></div>
+
+<style>
+#end,#pause{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#000a;padding:16px;text-align:center}
+#end .big{font-size:clamp(34px,8vw,76px);text-shadow:0 5px 0 #000}
+#end.lose .big{color:var(--red)}#end.win .big{color:#3ddc84}
+#end p,#pause p{color:#dfe5ec;font-size:17px;margin:14px 0 24px}
+#pause .big{font-size:clamp(36px,7vw,64px);color:var(--acc)}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn2{background:#ffffff1c;color:#fff;border:1px solid #ffffff44;font-weight:800;padding:14px 26px;border-radius:12px;min-height:52px}
+</style>
+<div id="end" class="hide"><div><div class="big" id="endT"></div><p id="endP"></p><div class="row"><button class="btn" id="again">ЕЩЁ РАЗ (R)</button></div></div></div>
+<div id="pause" class="hide"><div><div class="big">ПАУЗА</div><p>Бусик тоже ждёт.</p><div class="row"><button class="btn" id="resume">ПРОДОЛЖИТЬ</button><button class="btn2" id="restart2">ЗАНОВО</button></div></div></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
